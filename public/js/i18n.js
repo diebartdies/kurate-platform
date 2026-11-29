@@ -1483,7 +1483,7 @@ const esToEnExtra = {
     'Contanos qué está pasando': 'Tell us what\'s happening',
     'Consultar': 'Ask',
     '¿Sos profesional y querés recibir consultas?': 'Are you a professional and want to receive requests?',
-    'Registrate gratis — primer mes sin costo.': 'Sign up free — first month at no cost.',
+    'Registrate gratis — plataforma 100% gratuita, sin comisiones.': 'Sign up free — 100% free platform, no fees.',
     'Iniciar sesión': 'Log in',
     'Explorar profesionales': 'Explore professionals',
     'KuraTe — Conectamos profesionales con clientes': 'KuraTe — Connecting professionals with clients',

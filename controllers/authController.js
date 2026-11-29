@@ -534,7 +534,7 @@ Cuando verifiques tu email podés entrar a tu panel con la contraseña que elegi
 Saludos,
 Equipo KuraTe`;
       } else {
-        emailSubject = 'Bienvenida a KuraTe — Tu mes de evaluación comienza';
+        emailSubject = 'Bienvenida a KuraTe — la plataforma es 100% gratuita';
         emailMessage = `Hola,
 
 Bienvenida a KuraTe — la plataforma que conecta profesionales con clientes.
@@ -542,11 +542,11 @@ Bienvenida a KuraTe — la plataforma que conecta profesionales con clientes.
 Tu código de verificación es: ${verificationCode}
 (Este código vence en ${config.verificationCodeExpireMinutes} minutos)
 
-✅ PRIMER MES GRATIS
-Disfrutá de 30 días de evaluación sin costo. Conocé la plataforma, recibí consultas y descubrí el valor de tener tu perfil profesional visible.
+✅ PLATAFORMA 100% GRATUITA
+KuraTe es la única plataforma completamente gratuita para ofrecer servicios profesionales y resolver problemas en todos los entornos. Publicá tu perfil, recibí consultas y usá todas las funciones sin pagar nada: no hay suscripción, ni comisiones, ni costos de publicación.
 
 📂 TU PERFIL
-Durante la evaluación tu perfil aparece en el directorio general. Al abonar tu primera mensualidad, elegís la categoría que mejor se ajuste a tus servicios.
+Tu perfil aparece en el directorio general y elegís la categoría que mejor se ajuste a tus servicios. Sin pagos ni renovaciones automáticas.
 
 🔒 VERIFICACIÓN
 Revisaremos tus documentos con absoluta profesionalidad. El proceso puede demorar al menos 48 horas. Te avisaremos por email cuando tu perfil esté aprobado. Revisá también tu carpeta de Spam.

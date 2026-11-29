@@ -52,7 +52,7 @@ function buildStep2LaunchFeedbackReply(alias) {
 
 Leemos todas las respuestas — nos ayuda a armar la plataforma en el lanzamiento.
 
-Si querés, contame un poco más (qué te preocupa o qué te gustaría ver). Cuando quieras probar el mes gratis, te paso el registro express por acá — sin tarjeta ni débito automático.
+Si querés, contame un poco más (qué te preocupa o qué te gustaría ver). Cuando quieras sumarte, te paso el registro express por acá — es gratis, sin tarjeta ni débito automático.
 
 Sin compromiso. 😊`;
 }
@@ -65,11 +65,11 @@ function buildStep2OutreachReply(alias) {
   if (!url) {
     return `${greeting} Te cuento más por acá. ¿Querés que te explique cómo funciona el registro?`;
   }
-  return `${greeting} Cuando quieras probar, acá tenés el registro express (2 minutos):
+  return `${greeting} Cuando quieras sumarte, acá tenés el registro express (2 minutos):
 
 ${url}
 
-No pedimos registrar ningún medio de pago — ni tarjeta, ni Mercado Pago automático. Te ayudamos a completar fotos y perfil por acá. Después del mes gratis, solo abonás si querés seguir visible.
+KuraTe es la única plataforma completamente gratuita para ofrecer servicios profesionales y resolver problemas en todos los entornos. No pedimos ningún medio de pago — ni tarjeta, ni Mercado Pago automático. Te ayudamos a completar fotos y perfil por acá.
 
 Revisá Spam/Correo no deseado: te llega un código de 6 dígitos para activar el mail. Cualquier duda, respondeme. 😊`;
 }
@@ -112,18 +112,18 @@ function buildProfessionalInviteMessage(alias) {
 
   return `Hola ${name}
 
-Te damos la bienvenida a KuraTe, la plataforma que conecta profesionales con clientes directos.
+Te damos la bienvenida a KuraTe, la única plataforma completamente gratuita para ofrecer servicios profesionales y resolver problemas en todos los entornos.
 
 KuraTe es tu perfil digital donde mostrar tus servicios, tu experiencia y tus datos de contacto. Sin comisiones ni intermediarios. Directo.
 
-✅ Primer mes gratis · sin comisiones por contacto
+✅ 100% gratuita: no hay suscripción, ni pago por publicar, ni comisiones
 ✅ Perfiles verificados
 ✅ Sin tarjeta ni débito automático para registrarse
 ✅ Rotación justa entre todos los profesionales
 
-Categorías disponibles: hogar, educación, salud, tecnología, belleza, eventos, transporte, cuidado de niños y mascotas, oficios, campo, arte y más.
+Cubrimos todos los entornos: hogar, oficina, pyme, industria y educación. También salud, tecnología, belleza, eventos, transporte, cuidado de niños y mascotas, oficios, campo, arte y más.
 
-Cuando quieras, registrate en 2 minutos:
+Cuando quieras, registrate gratis en 2 minutos:
 ${REGISTER_URL}
 
 Cualquier duda, respondé este mensaje.
@@ -138,16 +138,16 @@ function buildColdOutreachStep1Message(alias) {
   const registerUrl = buildOutreachRegisterUrl() || 'https://KuraTe.drsrv.net.ar/register.html?type=professional';
 
   return `Hola ${name} ✨
- 
-Estamos en el lanzamiento de KuraTe, un directorio nuevo para publicar tu perfil y servicios — distinto a los que ya conocés. Ofrecemos:
- 
-✅ Primer mes gratis · sin comisiones por contacto
+  
+Estamos en el lanzamiento de KuraTe, la única plataforma completamente gratuita para ofrecer servicios profesionales y resolver problemas en todos los entornos. Ofrecemos:
+  
+✅ 100% gratuita: sin suscripción, ni pago por publicar, ni comisiones
 ✅ En las búsquedas, el orden es el resultado del algoritmo (proximidad a la dirección, opiniones, especialidades y matriculación), no hay rotación aleatoria ni quien paga para aparecer primero
 ✅ Perfiles verificados · contacto protegido
 ✅ No pedimos registrar ningún medio de pago — ni tarjeta, ni débito automático.
 ✅ Trabajamos con Google para garantizar seguridad, alta performance y indexación correcta
 ✅ Compatibles con W3C (HTML5) y WCAG 2.1 Nivel A
- 
+  
 Si querés probarlo: ${registerUrl}`;
 }
 
@@ -158,9 +158,9 @@ function buildColdOutreachStep1MessageMetaSafe(alias) {
 
   return `Hola ${name}
 
-Estamos lanzando KuraTe, un directorio nuevo para publicar tu perfil profesional.
+Estamos lanzando KuraTe, la única plataforma completamente gratuita para ofrecer servicios profesionales y resolver problemas en todos los entornos.
 
-Primer mes gratis, sin comisiones por contacto y sin pedir tarjeta ni débito automático.
+Publicá tu perfil gratis, sin comisiones y sin pedir tarjeta ni débito automático.
 
 ¿Querés saber más? Respondé a este mensaje.`;
 }

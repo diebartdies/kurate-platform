@@ -245,9 +245,9 @@ function buildColdOutreachEmailBody(alias, profession) {
 
   return `${greeting}
  
-Estamos en el lanzamiento de KuraTe, un directorio nuevo para publicar tu perfil y servicios — distinto a los que ya conocés. Ofrecemos:
+Estamos en el lanzamiento de KuraTe, la única plataforma completamente gratuita para ofrecer servicios profesionales y resolver problemas en todos los entornos. Ofrecemos:
  
-✅ Primer mes gratis · sin comisiones por contacto
+✅ 100% gratuita: sin suscripción, ni pago por publicar, ni comisiones
 ✅ En las búsquedas, el orden es el resultado del algoritmo (proximidad a la dirección, opiniones, especialidades y matriculación), no hay rotación aleatoria ni quien paga para aparecer primero
 ✅ Perfiles verificados · contacto protegido
 ✅ No pedimos registrar ningún medio de pago — ni tarjeta, ni débito automático.
@@ -261,16 +261,13 @@ ${red}
 Qué recibís si te registrás:
 - Tu perfil visible con tu zona de cobertura.
 - Tu matrícula verificada en las búsquedas.
-- Sin costo de alta ni suscripción mensual.
- 
-Cómo funciona el cobro:
-El registro es gratuito, pero publicar avisos es un servicio pago. Cada aviso
-tiene un costo único según el tipo de trabajo (hogar, oficina, pyme o industria)
-y dura 30 días. No hay permanencia ni renovación automática: cada aviso se
-paga y se publica por separado, y vos decidís si volvés a publicar.
- 
-Antes de pagar nada vas a ver el precio exacto y confirmás. KuraTe no te cobra
-sin que vos lo autorices.
+- Publicar avisos y recibir consultas no cuesta nada.
+
+Sin costos ocultos:
+KuraTe es gratuita para profesionales y para clientes. No hay costo de alta,
+ni suscripción mensual, ni comisión por contacto, ni pago para publicar avisos
+en hogar, oficina, pyme, industria o educación. Tampoco pedimos tarjeta ni
+débito automático: registrarte y usar la plataforma es gratis.
  
 Para crear tu cuenta:
 ${link}

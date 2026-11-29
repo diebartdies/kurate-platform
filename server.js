@@ -23,6 +23,7 @@ const appLogger = require('./utils/appLogger');
 const adminLogsController = require('./controllers/adminLogsController');
 const billingConfig = require('./utils/billingConfig');
 const billingConfigController = require('./controllers/billingConfigController');
+const { buildSocialCopy } = require('./utils/socialCopy');
 
 // Connect to database
 connectDB();
@@ -914,6 +915,12 @@ app.get('/api/v1/public/category-pricing', async (req, res) => {
 });
 
 app.get('/api/v1/public/billing-config', billingConfigController.getPublicConfig);
+
+// Copy listo para copiar y pegar en Instagram, Facebook, X y otros.
+// No publica en las redes: solo entrega los textos centralizados.
+app.get('/api/v1/public/social-copy', (req, res) => {
+  res.status(200).json({ success: true, data: buildSocialCopy() });
+});
 
 app.get('/api/v1/health', (req, res) => {
   res.status(200).json({

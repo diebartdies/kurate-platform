@@ -11,7 +11,7 @@
 # Las lineas que empiezan con # se ignoran.
 
 # --- servidor y rutas ---
-server.js                                  # rutas de padron, explain, reporte y landings /servicios/<slug>[/<localidad>]
+server.js                                  # rutas de padron, explain, reporte y landings /servicios/<slug>[/<localidad>]; switch de cobros y /public/social-copy
 
 # --- modelos ---
 models/User.js                             # servicePaths en ambos perfiles, campos de matricula, 7 indices
@@ -24,6 +24,7 @@ controllers/adminController.js             # aprobacion/rechazo preservando cred
 controllers/adminReportController.js       # reporte de performance (solo admin)
 controllers/avisoController.js              # requiere brands no vacio + telefono/email verificados y direccion completa
 controllers/aiController.js                # requerido por server.js (flag apagado en prod)
+controllers/authController.js              # correo de bienvenida: plataforma 100% gratuita, sin primera mensualidad
 controllers/cpaController.js               # proxy de CPA, delegando el lookup a utils/cpaLookup.js
 controllers/seoController.js                # sitemap-services.xml emite /servicios/ en vez de las 728 plantillas
 controllers/locationController.js           # endpoint departments por provincia (coleccion departments)
@@ -47,14 +48,14 @@ utils/seoLandingPages.js                    # landings /acciones/, /entornos/, /
 data/serviceTree.js                        # arbol canonico de 182 dispositivos
 
 # --- front del admin y del directorio ---
-public/index.html                          # filtros profesionales
+public/index.html                          # filtros profesionales; CTA de registro 100% gratuito (ES/EN/ZH)
 public/hogar.html                          # filtros del directorio
 public/hogar-detail.html                   # ficha publica: muestra la marca "otra" sin prefijo
 public/avisos.html                         # detalle del aviso: idem
 public/js/autoFill.js                      # autocompletado de busqueda: sinonimos "educar/enseñar"
 public/js/helpers.js                       # selector multiple, entrada "otra" por dispositivo
 public/js/professional.js                  # edicion y upload de matricula
-public/js/admin.js                         # menu + modal del reporte de performance; leads enviados quedan sin tilde y el mail se muestra "Entregado"; panel de progreso de outreach unificado para WhatsApp/SMS/correo
+public/js/admin.js                         # menu + modal del reporte de performance; switch de cobros; menu "Copy para redes" con botones copiar; panel de progreso de outreach unificado
 public/js/avisos.js                        # bloquea el alta de aviso si faltan requisitos de perfil; oculta "Subir pago" en modo gratuito
 public/js/billingConfig.js                 # helper del front para consultar/guardar el switch de cobros
 public/js/professionalSetup.js             # tabla de categorias: muestra "Gratis" cuando el precio es 0
@@ -71,19 +72,21 @@ models/AccessLog.js                        # TTL 7 dias (un doc por request /api
 # Va a `potential_professionals`, NO a `users`: sin password, sin usuario creado
 # y sin exposicion en ningun endpoint publico.
 models/PotentialProfessional.js         # campos del padron + indice (fuente, matricula) + emailStatus
-controllers/potentialProfessionalController.js  # busqueda q, filtro por lote, orden estable, envio de mail a seleccionados
+controllers/potentialProfessionalController.js  # busqueda q, filtro por lote, orden estable; mail de invitacion sin avisos pagos
 scripts/import-padron-gasistas.js       # importa el padron (dry-run por defecto, --apply)
 
 # --- outreach por lote (email async con rate) ---
 services/emailOutreachService.js        # cola en segundo plano del envio de mails (202 + GET /bulk-email/status); un envio exitoso marca el lead como 'contacted'
-public/js/i18n.js                       # claves ES de leads, bloquedos y emails/min en el admin; applyStaticTranslations memoiza el fallback por regex (evita ~1.2M replace por render)
+public/js/i18n.js                       # claves ES de leads, bloquedos y emails/min en el admin; CTA gratuito; applyStaticTranslations memoiza el fallback por regex
 
 # --- scripts que corren DENTRO del contenedor (docker cp, no se montan) ---
 scripts/sync-service-tree.js               # 97 -> 182 servicios, idempotentescripts/seed-professions.js                # 0 -> 32 profesiones, idempotente (subir el archivo NO siembra; correr el seed aparte)
 scripts/backfill-service-paths.js          # cache servicePaths en 107 perfiles
 scripts/purge-activitylog-ips.js           # borra activitylogs de IPs internas (--dry-run / --apply --yes)
 scripts/purge-activitylog-internal-ips.js  # purga loopback + red local + docker + IP publica del owner, con backup previo
-utils/professionalInviteMessage.js        # links de registro del outreach: host normalizado a minusculas
+utils/professionalInviteMessage.js        # invitaciones 100% gratuitas; links de registro con host normalizado a minusculas
+utils/professionalInviteSms.js            # buildInviteSms: invitacion SMS corta y gratuita (antes el import de smsTemplates explotaba)
+utils/socialCopy.js                       # copy central de Instagram/Facebook/X/Otros: unica plataforma gratuita, todos los entornos
 scripts/backfill-lead-profession.js       # completa `profession` en los leads del padron (idempotente)
 
 # --- departamentos por provincia (prototipo mapa: dropdown) ---
@@ -97,6 +100,7 @@ scripts/test-otra-brand.js                 # 23 checks del formateo y del round-
 scripts/test-publish-requirements.js       # 19 checks de los requisitos de publicacion y del CPA
 scripts/test-seo-service-pages.js           # 27 checks de las landings /servicios/, SEO local y sitemap
 scripts/test-billing-free-mode.js           # 9 checks: gratuito por defecto, cero no revive, motor se conserva
+scripts/test-free-invites-copy.js           # 14 checks: invitaciones y copy de redes sin "primer mes gratis" ni avisos pagos
 
 # --- fotos de profesionales de test (base64 EN LA DB, no archivos) ---
 # build corre LOCAL (necesita las imagenes de public/images) y apply se corre en

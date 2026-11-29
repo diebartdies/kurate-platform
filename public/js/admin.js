@@ -562,6 +562,7 @@ export async function loadDashboard() {
                             <h2 style="color: #888; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; padding-left: 10px;">Communications</h2>
                             <div style="display: flex; flex-direction: column; gap: 5px;">
                                 <button id="btnApplyInvitations" class="admin-nav-btn">📨 ${t('Apply Invitations')}</button>
+                                <button id="btnSocialCopy" class="admin-nav-btn">📱 Copy para redes</button>
                                 <button id="btnMailSpecial" class="admin-nav-btn">📧 Mail: Special Messages</button>
                                 <button id="btnMailBroadcast" class="admin-nav-btn">📢 Mail: Broadcast Messages</button>
                                 <button id="btnWaSpecial" class="admin-nav-btn">💬 WA: Special Messages</button>
@@ -621,6 +622,7 @@ export async function loadDashboard() {
                 document.getElementById('btnGuestTraffic').addEventListener('click', () => openActivityLogsModal('Guest Traffic', { isGuest: 'true' }));
                 document.getElementById('btnTreasuresSteps').addEventListener('click', () => openActivityLogsModal('Treasures Steps', { isGuest: 'false' }));
                 document.getElementById('btnApplyInvitations').addEventListener('click', openViewLeadsModal);
+                document.getElementById('btnSocialCopy').addEventListener('click', openSocialCopyModal);
                 document.getElementById('btnPendingApprovals').addEventListener('click', openPendingVerificationsModal);
                 document.getElementById('btnPaymentVerifications').addEventListener('click', openPaymentVerificationsModal);
                 document.getElementById('btnSupportMessages').addEventListener('click', openSupportMessagesModal);
@@ -2776,6 +2778,127 @@ async function blockLeadPhone(phone) {
     } catch (err) {
         console.error('Failed to block lead phone', err);
         announceMessage(t('Could not block phone'));
+    }
+}
+
+// --- Copy para redes sociales (Instagram / Facebook / X / otros) ---------------
+// No publica automáticamente: entrega textos centralizados para copiar y pegar.
+const SOCIAL_COPY_TABS = ['instagram', 'facebook', 'x', 'other'];
+
+async function copyToClipboard(text) {
+    if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+    }
+    // Fallback para contextos sin permiso de portapapeles (http o navegador viejo).
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+}
+
+export async function openSocialCopyModal() {
+    let modal = document.getElementById('socialCopyModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'socialCopyModal';
+        Object.assign(modal.style, {
+            position: 'fixed', top: '0', left: '0', width: '100%', height: '100%',
+            backgroundColor: 'rgba(0,0,0,0.9)', zIndex: '3000', display: 'flex',
+            flexDirection: 'column', padding: '20px', overflowY: 'auto'
+        });
+        document.body.appendChild(modal);
+    }
+    modal.innerHTML = '';
+
+    const closeBar = createAdminModalCloseBar({
+        maxWidth: '780px',
+        onClick: () => closeAdminOverlay(modal)
+    });
+    const container = document.createElement('div');
+    Object.assign(container.style, {
+        backgroundColor: 'var(--dark-bg, #1a1a1a)', padding: '20px',
+        borderRadius: '8px', color: 'white', maxWidth: '780px', margin: '0 auto', width: '100%'
+    });
+    container.innerHTML = `
+        <h2 class="gold-text" style="margin:0 0 8px 0;">📱 Copy para redes sociales</h2>
+        <p style="color:#aaa;font-size:0.9rem;margin:0 0 16px;line-height:1.5;">
+            Textos listos para copiar y pegar en Instagram, Facebook, X y otros canales.
+            Destacan que KuraTe es la única plataforma completamente gratuita para ofrecer
+            servicios profesionales y resolver problemas en todos los entornos.
+        </p>
+        <div id="socialCopyAlert" class="alert hidden" style="padding:10px;border-radius:4px;border:1px solid transparent;margin-bottom:16px;"></div>
+        <div id="socialCopyTabs" role="tablist" aria-label="Redes sociales" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;"></div>
+        <p id="socialCopyHint" style="color:#888;font-size:0.82rem;margin:0 0 8px;"></p>
+        <textarea id="socialCopyText" rows="14" readonly aria-label="Texto para copiar" style="width:100%;box-sizing:border-box;padding:14px;background:#111;color:#eee;border:1px solid #333;border-radius:6px;font-family:inherit;font-size:0.9rem;line-height:1.55;resize:vertical;"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <button type="button" id="socialCopyCopyBtn" style="padding:10px 18px;background:var(--primary-gold);color:var(--dark-bg);border:none;border-radius:4px;cursor:pointer;font-weight:bold;">📋 Copiar texto</button>
+            <button type="button" id="socialCopyLinkBtn" style="padding:10px 18px;background:transparent;color:var(--primary-gold);border:1px solid var(--primary-gold);border-radius:4px;cursor:pointer;">🔗 Copiar link de registro</button>
+        </div>`;
+
+    modal.appendChild(closeBar);
+    modal.appendChild(container);
+    openAdminOverlay(modal);
+
+    const alertEl = document.getElementById('socialCopyAlert');
+    const textarea = document.getElementById('socialCopyText');
+    const hintEl = document.getElementById('socialCopyHint');
+    const tabsEl = document.getElementById('socialCopyTabs');
+
+    let copy = null;
+    let active = 'instagram';
+
+    function renderTab(key) {
+        if (!copy || !copy[key]) return;
+        active = key;
+        textarea.value = copy[key].text;
+        hintEl.textContent = copy[key].hint || '';
+        tabsEl.querySelectorAll('button').forEach((btn) => {
+            const selected = btn.dataset.socialTab === key;
+            btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+            btn.style.background = selected ? 'var(--primary-gold)' : '#222';
+            btn.style.color = selected ? 'var(--dark-bg)' : '#eee';
+            btn.style.borderColor = selected ? 'var(--primary-gold)' : '#444';
+        });
+    }
+
+    try {
+        const res = await fetch(`${API_URL}/public/social-copy`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'No se pudo cargar el copy');
+        copy = data.data;
+
+        tabsEl.innerHTML = SOCIAL_COPY_TABS.map((key) => {
+            const item = copy[key];
+            return `<button type="button" role="tab" data-social-tab="${key}" style="padding:8px 14px;border:1px solid #444;border-radius:4px;cursor:pointer;">${escapeHtml(item?.label || key)}</button>`;
+        }).join('');
+        tabsEl.querySelectorAll('button').forEach((btn) => {
+            btn.onclick = () => renderTab(btn.dataset.socialTab);
+        });
+        renderTab(active);
+
+        document.getElementById('socialCopyCopyBtn').onclick = async () => {
+            try {
+                await copyToClipboard(textarea.value);
+                showAlert(alertEl, `Texto de ${copy[active].label} copiado al portapapeles.`, false);
+            } catch (err) {
+                showAlert(alertEl, 'No se pudo copiar. Seleccioná el texto y copialo manualmente.', true);
+            }
+        };
+        document.getElementById('socialCopyLinkBtn').onclick = async () => {
+            try {
+                await copyToClipboard(copy.registerUrl);
+                showAlert(alertEl, 'Link de registro copiado.', false);
+            } catch (err) {
+                showAlert(alertEl, 'No se pudo copiar el link.', true);
+            }
+        };
+    } catch (err) {
+        showAlert(alertEl, err.message || 'No se pudo cargar el copy para redes', true);
     }
 }
 
