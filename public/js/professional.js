@@ -3,6 +3,7 @@ import { showAlert, getPendingApprovalBannerHtml, getResubmissionBannerHtml, get
 import { t, applyStaticTranslations } from './i18n.js';
 import { activateAccessibleModal, deactivateAccessibleModal, announceMessage, confirmDialog, fixUnassociatedLabels } from './a11y.js';
 import { renderSpecialtyDropdown, setupLocationDropdowns, initCpaAutofill, collectTreeServices, renderProfessionsPicker, collectProfessions, collectMatriculaFiles } from './helpers.js';
+import { autofillBarrioFromAddress } from './neighborhoodResolver.js';
 import { beginDashboardLoad, finishDashboardLoad, failDashboardLoad } from './dashboardShell.js';
 import { navigateBack } from './ui.js';
 import { logoutToEntrance } from './navReturn.js';
@@ -603,8 +604,13 @@ export function bindProfessionalProfileForm() {
     window._cancelBlurSave = () => { if (_blurSaveTimer) { clearTimeout(_blurSaveTimer); _blurSaveTimer = null; } };
     window._resetSaving = () => { isSaving = false; };
     
+    // Cache por dirección: el geocodificador se llama al cargar el perfil
+    // (para completar el barrio) y al guardar (para lat/lng). No queremos dos
+    // requests iguales ni golpear Nominatim por cada render del dashboard.
+    const geocodeCache = new Map();
+
     window.geocodeAddress = async function geocodeAddress({ street, number, postalCode, province, city, neighborhood }) {
-        if (!street && !number) return null;
+        if (!street && !number && !postalCode) return null;
         const q = [
             street || '',
             number || '',
@@ -615,16 +621,26 @@ export function bindProfessionalProfileForm() {
             'Argentina'
         ].filter(Boolean).join(', ');
         if (!q.trim()) return null;
+        if (geocodeCache.has(q)) return geocodeCache.get(q);
+
+        let result = null;
         try {
-            const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&accept-language=es&countrycodes=ar&limit=1`);
+            // addressdetails=1 permite derivar el barrio del mismo resultado
+            // que ya se usa para las coordenadas.
+            const resp = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&q=${encodeURIComponent(q)}&accept-language=es&countrycodes=ar&limit=1`);
             const data = await resp.json();
             if (data && data.length > 0) {
-                return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+                result = {
+                    lat: parseFloat(data[0].lat),
+                    lng: parseFloat(data[0].lon),
+                    address: data[0].address || {}
+                };
             }
         } catch (e) {
             console.warn('[geocode] error', e);
         }
-        return null;
+        geocodeCache.set(q, result);
+        return result;
     };
     
     window.saveProfessionalProfile = async (silent = false) => {
@@ -1852,7 +1868,15 @@ export async function loadProfDashboard() {
             renderAvailabilityDayControls(daysContainer, prof.workingDays);
 
             setupLocationDropdowns('upProvince', 'upCity', 'upNeighborhood', false, prof.location || {});
-            initCpaAutofill({ streetId: 'upStreet', numberId: 'upStreetNumber', provinceId: 'upProvince', cityId: 'upCity', postCodeId: 'upPostCode' });
+            initCpaAutofill({
+                streetId: 'upStreet',
+                numberId: 'upStreetNumber',
+                provinceId: 'upProvince',
+                cityId: 'upCity',
+                postCodeId: 'upPostCode',
+                // Si el CPA se completa solo, aprovechamos para resolver el barrio.
+                onCpaFilled: () => autofillBarrioFromAddress()
+            });
 
             renderSpecialtyDropdown('upServices', (user.hogarProfile && user.hogarProfile.services) || prof.services || []);
 
@@ -2121,6 +2145,9 @@ export async function loadProfDashboard() {
             layout.classList.remove('hidden');
             delete formObj.dataset.bound;
             bindProfessionalProfileForm();
+            // Recién acá window.geocodeAddress está definido; cuando el CPA ya
+            // venía guardado (no lo calculó el autofill) resolvemos el barrio.
+            try { await autofillBarrioFromAddress(); } catch (e) { /* no bloquea el panel */ }
             setupDeleteProfileUI();
             const deleteOverlay = document.getElementById('deleteProfileOverlay');
             if (deleteOverlay) applyStaticTranslations(deleteOverlay);

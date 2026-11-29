@@ -789,7 +789,7 @@ export async function setupLocationDropdowns(provinceId, cityId, neighborhoodId,
 // Argentino web service (proxied by the backend). The field is only filled when
 // it is empty or still holds a previous auto-filled value, so manually typed
 // codes are never overwritten. Re-triggers as the address changes.
-export function initCpaAutofill({ streetId, numberId, provinceId, cityId, postCodeId }, delay = 700) {
+export function initCpaAutofill({ streetId, numberId, provinceId, cityId, postCodeId, onCpaFilled }, delay = 700) {
     const streetEl = document.getElementById(streetId);
     const numberEl = document.getElementById(numberId);
     const provinceEl = document.getElementById(provinceId);
@@ -822,6 +822,11 @@ export function initCpaAutofill({ streetId, numberId, provinceId, cityId, postCo
                 if (data.success && data.cpa) {
                     lastAuto = data.cpa;
                     postEl.value = data.cpa;
+                    // Cuando el CPA se calcula solo, el caller puede derivar
+                    // también el barrio (perfil profesional).
+                    if (typeof onCpaFilled === 'function') {
+                        try { await onCpaFilled(); } catch (e) { /* no bloquea el autofill */ }
+                    }
                 }
             } catch (e) {
                 /* lookup unavailable -> leave the field editable */

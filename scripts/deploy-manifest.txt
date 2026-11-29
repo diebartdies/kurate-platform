@@ -53,8 +53,9 @@ public/hogar.html                          # filtros del directorio
 public/hogar-detail.html                   # ficha publica: muestra la marca "otra" sin prefijo
 public/avisos.html                         # detalle del aviso: idem
 public/js/autoFill.js                      # autocompletado de busqueda: sinonimos "educar/enseñar"
-public/js/helpers.js                       # selector multiple, entrada "otra" por dispositivo
-public/js/professional.js                  # edicion y upload de matricula
+public/js/helpers.js                       # selector multiple, entrada "otra" por dispositivo; callback onCpaFilled al calcular el CPA solo
+public/js/professional.js                  # edicion y upload de matricula; geocodeAddress con addressdetails + cache; autofill de barrio al cargar el perfil
+public/js/neighborhoodResolver.js          # completa el barrio desde direccion + CPA (CABA: select de barrios; provincias: input)
 public/js/admin.js                         # menu + modal del reporte de performance; switch de cobros; menu "Copy para redes" con botones copiar; panel de progreso de outreach unificado
 public/js/avisos.js                        # bloquea el alta de aviso si faltan requisitos de perfil; oculta "Subir pago" en modo gratuito
 public/js/billingConfig.js                 # helper del front para consultar/guardar el switch de cobros
@@ -101,6 +102,7 @@ scripts/test-publish-requirements.js       # 19 checks de los requisitos de publ
 scripts/test-seo-service-pages.js           # 27 checks de las landings /servicios/, SEO local y sitemap
 scripts/test-billing-free-mode.js           # 9 checks: gratuito por defecto, cero no revive, motor se conserva
 scripts/test-free-invites-copy.js           # 14 checks: invitaciones y copy de redes sin "primer mes gratis" ni avisos pagos
+scripts/test-neighborhood-autofill.mjs      # 18 checks: barrio automatico desde direccion/CPA, CABA vs provincias y cableado del callback
 
 # --- fotos de profesionales de test (base64 EN LA DB, no archivos) ---
 # build corre LOCAL (necesita las imagenes de public/images) y apply se corre en
