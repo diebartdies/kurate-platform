@@ -229,6 +229,8 @@ export function injectProfessionalDashboardGuides(content, data, insertRef) {
     const user = data.data;
     const prof = user.professionalProfile || {};
     const isApproved = user.verificationStatus === 'approved';
+    // Fail-closed: si el backend no dice explícitamente que cobra, es gratis.
+    const billingOn = data.billingEnabled === true;
 
     if (!localStorage.getItem('hideWelcomeGuide') && !document.getElementById('welcomeGuideSection')) {
         const welcomeSection = document.createElement('div');
@@ -293,11 +295,11 @@ export function injectProfessionalDashboardGuides(content, data, insertRef) {
             alertsHtml += `<div style="background: rgba(212,175,55,0.1); border-left: 4px solid var(--primary-gold); padding: 15px; margin-bottom: 10px; line-height: 1.5;">🎉 <strong style="color: var(--primary-gold);">${t('Welcome to KuraTe!')}</strong><br>${t('You are now approved and ready to upload your personal photos. Note: The first photo will be treated as your profile Thumbnail. You can drag and drop photos below to change their order at any time.')}</div>`;
         }
 
-        if (!data.isReadyForTransactions && isApproved) {
+        if (billingOn && !data.isReadyForTransactions && isApproved) {
             alertsHtml += `<div style="background: rgba(255,0,0,0.1); border-left: 4px solid var(--accent-red); padding: 10px; margin-bottom: 10px;">💰 ${t('Rate Update: Please acknowledge the new pricing rates in the alert above to maintain your visibility.')}</div>`;
         }
 
-        if (prof.isEvaluationPeriod && prof.subscriptionStatus === 'trial') {
+        if (billingOn && prof.isEvaluationPeriod && prof.subscriptionStatus === 'trial') {
             const trialEnd = new Date(prof.trialEndDate);
             const desired = prof.desiredQuality || prof.quality || 'Standard';
             alertsHtml += `<div style="background: rgba(212,175,55,0.1); border-left: 4px solid var(--primary-gold); padding: 15px; margin-bottom: 10px;">
@@ -306,7 +308,7 @@ export function injectProfessionalDashboardGuides(content, data, insertRef) {
                 ${t('Your chosen category after first validated payment')}: <strong>${desired}</strong>.<br>
                 ${t('Trial ends')}: ${trialEnd.toLocaleDateString()}.
             </div>`;
-        } else if (prof.subscriptionStatus === 'trial') {
+        } else if (billingOn && prof.subscriptionStatus === 'trial') {
             const trialEnd = new Date(prof.trialEndDate);
             const now = new Date();
             if (trialEnd > now) {
@@ -331,7 +333,7 @@ export function injectProfessionalDashboardGuides(content, data, insertRef) {
             }
         }
 
-        if (prof.subscriptionStatus === 'suspended') {
+        if (billingOn && prof.subscriptionStatus === 'suspended') {
             const pendingInv = (prof.invoices || []).find(i => i.status === 'pending');
             const feeText = pendingInv && pendingInv.lateFeeApplied
                 ? ` ${t('A 2% late fee has been applied. Your new balance is {amount} ARS.').replace('{amount}', `$${new Intl.NumberFormat('es-AR').format(pendingInv.amount)}`)}`
@@ -352,8 +354,11 @@ export function injectProfessionalDashboardGuides(content, data, insertRef) {
 
     injectProfessionalSupportSection(content, insertRef);
 
-    mountProfessionalPaymentOverlays();
-    setupProfessionalPaymentUI(data.paymentInstructions);
+    if (billingOn) {
+        setupProfessionalPaymentUI(data.paymentInstructions);
+    } else {
+        hideProfessionalPaymentUI();
+    }
 }
 
 /** "Request help" section + modal that posts an internal support message to the admin. */
@@ -530,6 +535,8 @@ function onPaymentEscapeKey(e) {
 export function setupProfessionalPaymentUI(paymentInstructions) {
     mountProfessionalPaymentOverlays();
 
+    const sidebar = document.getElementById('profPaymentSidebar');
+    if (sidebar) sidebar.classList.remove('hidden');
     const paymentSection = document.getElementById('paymentSection');
     if (paymentSection) paymentSection.classList.remove('hidden');
     currentPaymentInstructions = resolvePaymentInstructions(paymentInstructions);
@@ -572,6 +579,15 @@ export function setupProfessionalPaymentUI(paymentInstructions) {
     });
 
     document.addEventListener('keydown', onPaymentEscapeKey);
+}
+
+/** Modo gratuito: se oculta todo el rastro de pagos al profesional. */
+export function hideProfessionalPaymentUI() {
+    const sidebar = document.getElementById('profPaymentSidebar');
+    if (sidebar) sidebar.classList.add('hidden');
+    const paymentSection = document.getElementById('paymentSection');
+    if (paymentSection) paymentSection.classList.add('hidden');
+    hideProfessionalPaymentOverlays();
 }
 
 let profileFormBound = false;
@@ -1527,6 +1543,7 @@ export async function loadProfDashboard() {
             photosDirty = false;
             const user = data.data;
             const prof = user.professionalProfile || {};
+            const billingOn = data.billingEnabled === true;
             // Las 3 metricas de visitas/contactos se movieron al bloque
             // "📊 Mis Estadísticas" (avisos.js -> loadMyStats), asi que data.stats
             // ya no se usa aca.
@@ -1861,12 +1878,12 @@ export async function loadProfDashboard() {
 
             injectProfessionalDashboardGuides(content, data, formObj);
 
-            if (!data.isReadyForTransactions) {
+            if (billingOn && !data.isReadyForTransactions) {
                 const rateAlert = document.getElementById('rateAlert');
                 if (rateAlert) rateAlert.classList.remove('hidden');
             }
 
-            if (prof.subscriptionStatus === 'suspended') {
+            if (billingOn && prof.subscriptionStatus === 'suspended') {
                 const suspensionAlert = document.createElement('div');
                 suspensionAlert.className = 'card alert';
                 suspensionAlert.style.marginBottom = '20px';

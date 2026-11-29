@@ -8,6 +8,7 @@ const {
   buildPublishBlockedText
 } = require('../utils/publishRequirements');
 const { lookupCpa } = require('../utils/cpaLookup');
+const { getBillingConfig, isBillingEnabled } = require('../utils/billingConfig');
 
 const AVISO_PRICES = {
   hogar: 5000,
@@ -232,6 +233,12 @@ exports.createAviso = async (req, res) => {
       const endDate = new Date(now);
       endDate.setDate(endDate.getDate() + AVISO_DURATION_DAYS);
 
+      // Modo gratuito: el aviso se publica activo y sin precio. Con cobros
+      // activos se mantiene el flujo original de comprobante + aprobación.
+      const billing = await getBillingConfig();
+      const avisoPrice = billing.enabled ? AVISO_PRICES[environment] : 0;
+      const avisoStatus = billing.enabled ? 'pending_payment' : 'active';
+
       const created = [];
       for (const lvl of isEducacion ? serviceLines : [serviceLine]) {
         const catNode = isEducacion ? { id: lvl, name: lvl.charAt(0).toUpperCase() + lvl.slice(1) } : areaNode.categories.find(c => c.id === serviceLine);
@@ -243,13 +250,17 @@ exports.createAviso = async (req, res) => {
           text: text || '',
           startDate: now,
           endDate,
-          price: AVISO_PRICES[environment],
-          status: 'pending_payment'
+          price: avisoPrice,
+          status: avisoStatus
         });
         created.push(aviso);
       }
 
-      res.status(201).json({ success: true, data: created.length === 1 ? created[0] : created });
+      res.status(201).json({
+        success: true,
+        billingEnabled: billing.enabled,
+        data: created.length === 1 ? created[0] : created
+      });
     } catch (err) {
       console.error('createAviso error:', err);
       res.status(500).json({ success: false, error: err.message });
@@ -615,6 +626,7 @@ exports.adminRenewAviso = async (req, res) => {
 
 exports.checkExpiry = async () => {
   try {
+    const billingEnabled = await isBillingEnabled();
     const now = new Date();
 
     const expired = await Aviso.find({
@@ -633,7 +645,9 @@ exports.checkExpiry = async () => {
           await sendEmail({
             email: user.email,
             subject: 'KuraTe - Aviso expirado',
-            message: `Hola ${user.professionalProfile?.alias || 'Profesional'},\n\nTu aviso para el entorno "${aviso.environment}" ha expirado.\n\nTienes 5 días para subir tu comprobante de pago. Si no se recibe pago, el aviso será removido de la grilla.\n\nPuedes gestionar desde tu perfil.`
+            message: billingEnabled
+              ? `Hola ${user.professionalProfile?.alias || 'Profesional'},\n\nTu aviso para el entorno "${aviso.environment}" ha expirado.\n\nTienes 5 días para subir tu comprobante de pago. Si no se recibe pago, el aviso será removido de la grilla.\n\nPuedes gestionar desde tu perfil.`
+              : `Hola ${user.professionalProfile?.alias || 'Profesional'},\n\nTu aviso para el entorno "${aviso.environment}" ha expirado.\n\nLa plataforma es gratuita: podés volver a publicarlo desde tu perfil cuando quieras.`
           });
         }
       } catch (e) { console.error('Expiry email failed:', e.message); }
@@ -660,7 +674,9 @@ exports.checkExpiry = async () => {
           await sendEmail({
             email: user.email,
             subject: 'KuraTe - Tu aviso está por expirar',
-            message: `Hola ${user.professionalProfile?.alias || 'Profesional'},\n\nTu aviso para el entorno "${aviso.environment}" expira en ${daysLeft} días (${aviso.endDate.toLocaleDateString('es-AR')}).\n\nPor favor, renueva tu pago para mantener el aviso activo.`
+            message: billingEnabled
+              ? `Hola ${user.professionalProfile?.alias || 'Profesional'},\n\nTu aviso para el entorno "${aviso.environment}" expira en ${daysLeft} días (${aviso.endDate.toLocaleDateString('es-AR')}).\n\nPor favor, renueva tu pago para mantener el aviso activo.`
+              : `Hola ${user.professionalProfile?.alias || 'Profesional'},\n\nTu aviso para el entorno "${aviso.environment}" expira en ${daysLeft} días (${aviso.endDate.toLocaleDateString('es-AR')}).\n\nPodés renovarlo gratis desde tu perfil.`
           });
         }
       } catch (e) { console.error('Warning email failed:', e.message); }

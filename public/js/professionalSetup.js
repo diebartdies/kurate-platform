@@ -68,7 +68,10 @@ export function renderCompletionChecklist(user = {}) {
 }
 
 function formatCategoryPrice(amount) {
-    return `$${Number(amount).toLocaleString('es-AR')}.-`;
+    const value = Number(amount);
+    // Con la plataforma gratuita el backend devuelve 0 en todas las categorías.
+    if (!value) return 'Gratis';
+    return `$${value.toLocaleString('es-AR')}.-`;
 }
 
 export function renderCategoryPricingTable(tbody, pricing = {}) {

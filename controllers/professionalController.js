@@ -20,6 +20,7 @@ const ConnectionRequest = require('../models/ConnectionRequest');
 const { isUploadPath, resolvePhotoForClient, resolvePhotosForClient, normalizePhotosForStorage, resolveFirstPhotoForClient } = require('../utils/photoUtils');
 const { resolveWhatsappNumber, hasContactNumber } = require('../utils/contactNumber');
 const { recordCategoryChange, normalizeQuality } = require('../utils/categoryBilling');
+const { isBillingEnabled } = require('../utils/billingConfig');
 const smsNotifications = require('../services/smsNotifications');
 const { getClientIp } = require('../utils/clientIp');
 const { mergePublicListingFilter, isAccountDeleted } = require('../utils/professionalVisibility');
@@ -1318,6 +1319,15 @@ exports.acknowledgeRateChange = async (req, res, next) => {
 // @access  Private/Admin
 exports.notifyRateChange = async (req, res, next) => {
   try {
+    // Con la plataforma gratuita no hay tarifa que notificar.
+    if (!(await isBillingEnabled())) {
+      return res.status(200).json({
+        success: true,
+        skipped: true,
+        message: 'Cobros desactivados: no se enviaron notificaciones de tarifa'
+      });
+    }
+
     // Reset acknowledgment for all professionals
     await User.updateMany(
       { role: 'professional' },

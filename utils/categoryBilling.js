@@ -51,7 +51,8 @@ function calculateMonthlyInvoiceAmount(professionalProfile, globalPricing, year,
   const changes = getChangesWithinMonth(professionalProfile, year, monthIndex);
 
   if (changes.length === 0) {
-    const monthlyAmount = globalPricing[currentQuality] || 15000;
+    // `??` y no `||`: un precio 0 (plataforma gratuita) debe seguir siendo 0.
+    const monthlyAmount = globalPricing[currentQuality] ?? 15000;
     return Math.round((monthlyAmount / daysInMonth) * billableDays);
   }
 
@@ -86,7 +87,7 @@ function calculateMonthlyInvoiceAmount(professionalProfile, globalPricing, year,
   return segments.reduce((total, segment) => {
     const segmentCalendarDays = segment.toDay - segment.fromDay + 1;
     const segmentBillableDays = billableDays * (segmentCalendarDays / daysInMonth);
-    const monthlyAmount = globalPricing[segment.quality] || 15000;
+    const monthlyAmount = globalPricing[segment.quality] ?? 15000;
     return total + Math.round((monthlyAmount / daysInMonth) * segmentBillableDays);
   }, 0);
 }

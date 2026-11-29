@@ -1,5 +1,7 @@
 ﻿(() => {
   const API = '/api/v1/avisos';
+  // Se carga del backend: con cobros apagados no se muestra "Subir pago".
+  let billingEnabled = false;
   const ENV_LABELS = { hogar: '🏠 Hogar', oficina: '🏢 Oficina', pime: '🏬 Pyme', industria: '🏭 Industria' };
   const STATUS_LABELS = { pending_payment: '⏳ Pendiente pago', active: '✅ Activo', expiring: '⚠️ Por expirar', expired: '❌ Expirado', rejected: '🚫 Rechazado', cancelled: '🚫 Cancelado' };
   const STATUS_COLORS = { pending_payment: '#eab308', active: '#22c55e', expiring: '#f97316', expired: '#ef4444', rejected: '#ef4444', cancelled: '#888' };
@@ -27,6 +29,16 @@
   }
 
   // Load my avisos
+  async function loadBillingEnabled() {
+    try {
+      const r = await fetch('/api/v1/public/billing-config');
+      const d = await r.json();
+      billingEnabled = Boolean(d.success && d.data && d.data.enabled);
+    } catch {
+      billingEnabled = false;
+    }
+  }
+
   async function loadMyAvisos() {
     const list = $('#misAvisosList');
     const empty = $('#misAvisosEmpty');
@@ -48,7 +60,7 @@
         const statusColor = STATUS_COLORS[a.status] || '#888';
         const days = daysUntil(a.endDate);
         const daysText = days > 0 ? `${days} días restantes` : 'Expirado';
-        const showPayBtn = a.status === 'pending_payment' && !a.paymentReceiptUrl;
+        const showPayBtn = billingEnabled && a.status === 'pending_payment' && !a.paymentReceiptUrl;
         const showPayAgainBtn = a.status === 'expired' && !a.paymentReceiptUrl;
         const lineLabel = a.serviceLineName || a.serviceLine || '';
 
@@ -62,7 +74,7 @@
               </div>
               <div style="font-size: 0.8rem; color: #aaa;">
                 ${formatDate(a.startDate)} — ${formatDate(a.endDate)} &nbsp;|&nbsp; ${daysText}
-                ${a.price ? ` &nbsp;|&nbsp; $${a.price.toLocaleString('es-AR')}` : ''}
+                ${a.price ? ` &nbsp;|&nbsp; $${a.price.toLocaleString('es-AR')}` : ' &nbsp;|&nbsp; Gratis'}
               </div>
             </div>
             <div style="display: flex; gap: 6px; flex-shrink: 0;">
@@ -165,7 +177,7 @@
           const envLabels = { hogar: '🏠 Hogar', oficina: '🏢 Oficina', pime: '🏭 Pyme', industria: '🏭 Industria', educacion: '📚 Educación' };
           const envPrices = { hogar: 5000, oficina: 10000, pime: 10000, industria: 20000, educacion: 5000 };
           envSelect.innerHTML = '<option value="">Seleccionar entorno...</option>' +
-            [...envSet].map(e => `<option value="${e}">${envLabels[e] || e} — $${(envPrices[e] || 0).toLocaleString('es-AR')}/mes</option>`).join('');
+            [...envSet].map(e => `<option value="${e}">${envLabels[e] || e} — ${billingEnabled ? `$${(envPrices[e] || 0).toLocaleString('es-AR')}/mes` : 'Gratis'}</option>`).join('');
         } else {
           envSelect.innerHTML = '<option value="">No tenés entornos con marcas y acciones cargadas</option>';
           const el = envSelect.lastElementChild;
@@ -423,7 +435,7 @@ form.addEventListener('submit', async (e) => {
         }).join('\n');
 
         setTimeout(() => {
-          alert(`⚠️ Tus avisos están por expirar:\n\n${msg}\n\nPor favor, renová tu pago para mantener el aviso activo.`);
+          alert(`⚠️ Tus avisos están por expirar:\n\n${msg}\n\n${billingEnabled ? 'Por favor, renová tu pago para mantener el aviso activo.' : 'Podés renovarlos gratis desde tu perfil.'}`);
         }, 2000);
       }
     } catch (err) { /* silent */ }
@@ -482,7 +494,8 @@ form.addEventListener('submit', async (e) => {
   }
 
   // Init
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
+    await loadBillingEnabled();
     setupCrearAviso();
     setupPagoAviso();
     loadMyAvisos();

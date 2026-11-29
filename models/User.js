@@ -182,6 +182,11 @@ const UserSchema = new mongoose.Schema({
     default: false
   },
   adminSettings: {
+    /** Cobros globales. Apagado por defecto: la plataforma es gratuita hasta
+     *  que el admin lo active desde el switch del panel. */
+    billing: {
+      enabled: { type: Boolean, default: false }
+    },
     pricing: {
       verificados: { type: Number, default: 50000 },
       Premium: { type: Number, default: 40000 },

@@ -13,6 +13,7 @@ import {
 } from './phoneCountryCodes.js';
 import { beginModalSession, endModalSession, navigateWithReturn } from './navReturn.js';
 import { saveLaunchCurtainEnabled, saveLaunchCurtainOpeningAt, loadLaunchCurtainAdminState } from './launchCurtain.js';
+import { loadBillingConfig, loadAdminBillingConfig, saveBillingEnabled } from './billingConfig.js';
 
 const ADMIN_CATEGORY_ORDER = ['verificados', 'Premium', 'Gold', 'Silver', 'Standard', 'Uncategorized'];
 
@@ -498,7 +499,9 @@ export async function loadDashboard() {
 
             // Apply global dynamic pricing
             if (data.globalPricing) {
-                const fmt = (num) => new Intl.NumberFormat('es-AR').format(num) + ' ARS';
+                const fmt = (num) => Number(num) === 0
+                    ? 'Gratis'
+                    : new Intl.NumberFormat('es-AR').format(num) + ' ARS';
                 CATEGORY_META['verificados'].price = fmt(data.globalPricing.verificados);
                 CATEGORY_META['Premium'].price = fmt(data.globalPricing.Premium);
                 CATEGORY_META['Gold'].price = fmt(data.globalPricing.Gold);
@@ -588,6 +591,13 @@ export async function loadDashboard() {
                                         <span class="admin-toggle-slider"></span>
                                     </label>
                                 </div>
+                                <div class="admin-launch-switch" style="margin: 8px 4px 0;">
+                                    <span class="admin-launch-switch-label">💳 Cobros y suscripciones</span>
+                                    <label class="admin-toggle-switch" title="Activar cobros de la plataforma">
+                                        <input type="checkbox" id="adminBillingQuickToggle" aria-label="Activar cobros de la plataforma">
+                                        <span class="admin-toggle-slider"></span>
+                                    </label>
+                                </div>
                                 <a id="btnPreviewGrid" class="admin-nav-btn" href="/hogar.html" target="_blank" rel="noopener" style="display: block; text-align: left; text-decoration: none; margin-top: 8px;" title="${t('Preview the live grid (admins bypass the curtain)')}">👁️ ${t('Preview live grid')}</a>
                             </div>
                         </div>
@@ -628,6 +638,7 @@ export async function loadDashboard() {
                 });
 
                 initLaunchCurtainQuickToggle();
+                initBillingQuickToggle();
 
                 document.getElementById('btnMailSpecial').addEventListener('click', openMailSpecialModal);
                 document.getElementById('btnMailBroadcast').addEventListener('click', openMailBroadcastModal);
@@ -5451,11 +5462,24 @@ export async function openEditPricingModal(currentPricing) {
         };
     }
 
-    document.getElementById('priceverificados').value = currentPricing.verificados || 50000;
-    document.getElementById('pricePremium').value = currentPricing.Premium || 40000;
-    document.getElementById('priceGold').value = currentPricing.Gold || 30000;
-    document.getElementById('priceSilver').value = currentPricing.Silver || 20000;
-    document.getElementById('priceStandard').value = currentPricing.Standard || 15000;
+    // `??` para no convertir un 0 (gratuito) en el precio viejo con `||`.
+    document.getElementById('priceverificados').value = currentPricing?.verificados ?? 50000;
+    document.getElementById('pricePremium').value = currentPricing?.Premium ?? 40000;
+    document.getElementById('priceGold').value = currentPricing?.Gold ?? 30000;
+    document.getElementById('priceSilver').value = currentPricing?.Silver ?? 20000;
+    document.getElementById('priceStandard').value = currentPricing?.Standard ?? 15000;
+
+    // Los precios se pueden preparar ahora; no se aplican hasta prender el switch.
+    try {
+        const config = await loadBillingConfig();
+        if (!config.enabled) {
+            showAlert(
+                document.getElementById('editPricingAlert'),
+                'Los cobros están desactivados: podés cargar los precios para cuando los actives desde el menú System Settings.',
+                false
+            );
+        }
+    } catch { /* no bloquea la edición */ }
 
     openAdminOverlay(modal);
 }
@@ -5595,6 +5619,82 @@ async function initLaunchCurtainQuickToggle() {
         syncLaunchCurtainToggles(status.enabled);
     } catch {
         // keep default unchecked
+    }
+}
+
+// --- Switch global de cobros ---------------------------------------------------
+// Apagado por defecto. El código de facturación queda intacto y se habilita en
+// caliente desde acá, sin tocar .env ni redeployar.
+
+function syncBillingToggles(enabled) {
+    const on = Boolean(enabled);
+    ['adminBillingQuickToggle', 'billingConfigToggle'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.checked = on;
+    });
+    const payBtn = document.getElementById('btnPaymentVerifications');
+    if (payBtn) payBtn.style.display = on ? '' : 'none';
+    const statusLine = document.getElementById('billingStatusLine');
+    if (statusLine) {
+        statusLine.textContent = on
+            ? 'Cobros activos: se facturan suscripciones y avisos.'
+            : 'Plataforma gratuita: no se cobra ni se suspende a nadie.';
+    }
+}
+
+async function handleBillingToggle(enabled, sourceEl) {
+    const toggles = [
+        document.getElementById('adminBillingQuickToggle'),
+        document.getElementById('billingConfigToggle')
+    ].filter(Boolean);
+    toggles.forEach((el) => { el.disabled = true; });
+
+    try {
+        const config = await saveBillingEnabled(enabled);
+        syncBillingToggles(config.enabled);
+        announceMessage(config.enabled
+            ? 'Cobros habilitados. El motor de facturación volverá a correr.'
+            : 'Cobros desactivados. La plataforma quedó gratuita.');
+        if (config.avisosActivados || config.profesionalesReactivados) {
+            announceMessage(`Avisos activados: ${config.avisosActivados}. Profesionales reactivados: ${config.profesionalesReactivados}.`);
+        }
+    } catch (err) {
+        if (sourceEl) sourceEl.checked = !enabled;
+        const alertEl = document.getElementById('billingConfigAlert') || document.getElementById('waConfigAlert');
+        if (alertEl) showAlert(alertEl, err.message || 'No se pudo actualizar los cobros', true);
+        else announceMessage(err.message || 'No se pudo actualizar los cobros');
+    } finally {
+        toggles.forEach((el) => { el.disabled = false; });
+    }
+}
+
+function wireBillingToggle(input) {
+    if (!input || input.dataset.billingWired === '1') return;
+    input.dataset.billingWired = '1';
+    input.addEventListener('change', () => handleBillingToggle(input.checked, input));
+}
+
+async function initBillingQuickToggle() {
+    const quick = document.getElementById('adminBillingQuickToggle');
+    if (!quick) return;
+    wireBillingToggle(quick);
+    try {
+        const config = await loadAdminBillingConfig();
+        syncBillingToggles(config.enabled);
+    } catch {
+        syncBillingToggles(false);
+    }
+}
+
+async function loadBillingConfigPanel() {
+    const toggle = document.getElementById('billingConfigToggle');
+    if (!toggle) return;
+    wireBillingToggle(toggle);
+    try {
+        const config = await loadAdminBillingConfig();
+        syncBillingToggles(config.enabled);
+    } catch {
+        syncBillingToggles(false);
     }
 }
 
@@ -6648,6 +6748,20 @@ export async function openDashboardConfigModal() {
             <div id="waConfigAlert" class="alert hidden" style="padding:10px;border-radius:4px;border:1px solid transparent;margin-bottom:16px;"></div>
 
             <section style="border:1px solid rgba(212,175,55,0.25);border-radius:8px;padding:20px;margin-bottom:20px;">
+                <h3 class="gold-text" style="margin:0 0 6px 0;">💳 Cobros y suscripciones</h3>
+                <p style="color:#888;font-size:0.85rem;margin:0 0 16px 0;">La plataforma es gratuita por defecto. Activá el switch cuando quieras volver a cobrar suscripciones y avisos; el código de facturación se conserva y se habilita sin redeploy.</p>
+                <div id="billingConfigAlert" class="alert hidden" style="padding:10px;border-radius:4px;border:1px solid transparent;margin-bottom:12px;"></div>
+                <div class="admin-launch-switch">
+                    <span class="admin-launch-switch-label">Activar cobros de la plataforma</span>
+                    <label class="admin-toggle-switch" title="Activar cobros de la plataforma">
+                        <input type="checkbox" id="billingConfigToggle" aria-label="Activar cobros de la plataforma">
+                        <span class="admin-toggle-slider"></span>
+                    </label>
+                </div>
+                <p id="billingStatusLine" style="color:#888;font-size:0.82rem;margin:12px 0 0;">—</p>
+            </section>
+
+            <section style="border:1px solid rgba(212,175,55,0.25);border-radius:8px;padding:20px;margin-bottom:20px;">
                 <h3 class="gold-text" style="margin:0 0 6px 0;">${t('Launch Curtain')}</h3>
                 <p style="color:#888;font-size:0.85rem;margin:0 0 16px 0;">${t('Hide treasure grids on categories, discover, and home until the grand opening. Visitors see a theater curtain with a countdown to the configured opening date.')}</p>
                 <div id="launchCurtainAlert" class="alert hidden" style="padding:10px;border-radius:4px;border:1px solid transparent;margin-bottom:12px;"></div>
@@ -6832,13 +6946,14 @@ export async function openDashboardConfigModal() {
         bindWhatsAppInboundReplyHandlers();
 
         wireLaunchCurtainToggle(document.getElementById('launchCurtainConfigToggle'));
+        wireBillingToggle(document.getElementById('billingConfigToggle'));
         const launchCurtainSaveOpeningBtn = document.getElementById('launchCurtainSaveOpeningBtn');
         if (launchCurtainSaveOpeningBtn) launchCurtainSaveOpeningBtn.onclick = handleLaunchCurtainOpeningSave;
         wireAdminDevicesPanel();
     }
 
     openAdminOverlay(modal);
-    await Promise.all([loadWhatsAppConfigPanel(), loadLaunchCurtainConfigPanel(), loadAdminDevicesPanel()]);
+    await Promise.all([loadWhatsAppConfigPanel(), loadLaunchCurtainConfigPanel(), loadBillingConfigPanel(), loadAdminDevicesPanel()]);
 }
 
 async function openAvisosModal() {

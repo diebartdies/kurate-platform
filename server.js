@@ -21,6 +21,8 @@ const { resolveWhatsappNumber } = require('./utils/contactNumber');
 const smsNotifications = require('./services/smsNotifications');
 const appLogger = require('./utils/appLogger');
 const adminLogsController = require('./controllers/adminLogsController');
+const billingConfig = require('./utils/billingConfig');
+const billingConfigController = require('./controllers/billingConfigController');
 
 // Connect to database
 connectDB();
@@ -898,15 +900,20 @@ app.get('/api/v1/services/brands', async (req, res) => {
 
 app.get('/api/v1/public/category-pricing', async (req, res) => {
   try {
-    const adminUser = await User.findOne({ role: 'admin' });
-    const pricing = adminUser?.adminSettings?.pricing || {
-      verificados: 50000, Premium: 40000, Gold: 30000, Silver: 20000, Standard: 15000
-    };
-    res.status(200).json({ success: true, data: pricing });
+    // Con cobros apagados devuelve ceros (no los precios guardados), para que
+    // ningún pantallón siga mostrando tarifas de una plataforma gratuita.
+    const config = await billingConfig.getBillingConfig();
+    res.status(200).json({
+      success: true,
+      data: config.pricing,
+      billingEnabled: config.enabled
+    });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
 });
+
+app.get('/api/v1/public/billing-config', billingConfigController.getPublicConfig);
 
 app.get('/api/v1/health', (req, res) => {
   res.status(200).json({
@@ -930,9 +937,11 @@ app.get('/api/v1/professionals/me', protect, authorize('professional', 'admin'),
             userObj.professionalProfile.photos = resolvePhotosForClient(userObj.professionalProfile.photos);
         }
         
-        const adminUser = await User.findOne({ role: 'admin' });
-        const globalPricing = adminUser?.adminSettings?.pricing || { verificados: 50000, Premium: 40000, Gold: 30000, Silver: 20000, Standard: 15000 };
-        const isReadyForTransactions = user.professionalProfile?.rateChangeAcknowledged !== false;
+        const billing = await billingConfig.getBillingConfig();
+        const globalPricing = billing.pricing;
+        // Sin cobros no hay ninguna tarifa que aceptar ni pago que hacer.
+        const isReadyForTransactions = !billing.enabled
+          || user.professionalProfile?.rateChangeAcknowledged !== false;
 
         let photoCount = 0;
         let whatsappcCount = 0;
@@ -960,6 +969,8 @@ app.get('/api/v1/professionals/me', protect, authorize('professional', 'admin'),
             data: userObj,
             stats: { photoCount, whatsappcCount, callCount },
             globalPricing,
+            billingEnabled: billing.enabled,
+            paymentInstructions: billing.enabled ? undefined : null,
             isReadyForTransactions
         });
     } catch (err) { next(err); }
@@ -1170,6 +1181,8 @@ app.get('/api/v1/admin/logs/server', protect, authorize('admin'), adminLogsContr
 app.post('/api/v1/webhooks/twilio/whatsapp', twilioWebhookController.handleWhatsAppInbound);
 app.get('/api/v1/admin/launch-curtain', protect, authorize('admin'), launchCurtainController.getAdminLaunchCurtainConfig);
 app.put('/api/v1/admin/launch-curtain', protect, authorize('admin'), launchCurtainController.updateLaunchCurtainConfig);
+app.get('/api/v1/admin/billing-config', protect, authorize('admin'), billingConfigController.getAdminConfig);
+app.put('/api/v1/admin/billing-config', protect, authorize('admin'), billingConfigController.updateAdminConfig);
 
 if (process.env.NODE_ENV !== 'production') {
   const testingController = require('./controllers/testingController');
@@ -1266,6 +1279,9 @@ setInterval(async () => {
 // Background Task: Send Trial Expiration Reminders (Runs every 24 hours)
 setInterval(async () => {
   try {
+    // Sin cobros no hay vencimiento de prueba que recordar.
+    if (!(await billingConfig.isBillingEnabled())) return;
+
     // Find professionals whose trial ends between 3 and 4 days from now
     const threeDaysFromNow = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
     const fourDaysFromNow = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000);
@@ -1318,11 +1334,15 @@ function getActiveBusinessDaysCount(date, vacation) {
 // Background Task: Billing, Invoices, and Suspensions Engine (Runs every 24 hours)
 setInterval(async () => {
   try {
+    // Modo gratuito: el código de facturación se conserva pero no se ejecuta.
+    // El switch del admin lo vuelve a habilitar sin necesidad de redeploy.
+    const billing = await billingConfig.getBillingConfig();
+    if (!billing.enabled) return;
+
     const today = new Date();
     today.setHours(0,0,0,0);
 
-    const adminUser = await User.findOne({ role: 'admin' });
-    const globalPricing = adminUser?.adminSettings?.pricing || { verificados: 50000, Premium: 40000, Gold: 30000, Silver: 20000, Standard: 15000 };
+    const globalPricing = billing.pricing;
 
     // Retrieve all active professionals subject to monthly charges
     const activeUsers = await User.find({
