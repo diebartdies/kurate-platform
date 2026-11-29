@@ -35,6 +35,9 @@ utils/matriculaRules.js                    # reglas por oficio/provincia/ente em
 utils/otraBrand.js                         # entrada "otra": prefijo, formato y saneo de marcas
 utils/publishRequirements.js               # requisitos para publicar: telefono, email y direccion
 utils/cpaLookup.js                         # lookup de CPA reutilizado por el endpoint y la regla de publicar
+utils/categoryBilling.js                    # prorrateo: respeta precio 0 (plataforma gratuita) en vez de revivirlo con ||
+utils/billingConfig.js                      # switch global de cobros: gratuito por defecto, fail-closed si falla Mongo
+controllers/billingConfigController.js     # endpoints public/admin del switch; al apagarlo activa avisos y reactiva suspended
 utils/seoServicePages.js                    # landings /servicios/: combinaciones curadas + SEO local CABA/Bs.As.
 utils/seoSitemap.js                         # sitemap unico, lastmod real, robots.txt sin el sitemap de plantillas
 utils/seoMeta.js                            # SEO de perfiles: filtro QA/seed, JSON-LD ProfilePage+Person, contenido SSR
@@ -52,8 +55,10 @@ public/js/autoFill.js                      # autocompletado de busqueda: sinonim
 public/js/helpers.js                       # selector multiple, entrada "otra" por dispositivo
 public/js/professional.js                  # edicion y upload de matricula
 public/js/admin.js                         # menu + modal del reporte de performance; leads enviados quedan sin tilde y el mail se muestra "Entregado"; panel de progreso de outreach unificado para WhatsApp/SMS/correo
-public/js/avisos.js                        # bloquea el alta de aviso si faltan requisitos de perfil
-public/profDashboard.html                  # modal y popup de requisitos para crear aviso
+public/js/avisos.js                        # bloquea el alta de aviso si faltan requisitos de perfil; oculta "Subir pago" en modo gratuito
+public/js/billingConfig.js                 # helper del front para consultar/guardar el switch de cobros
+public/js/professionalSetup.js             # tabla de categorias: muestra "Gratis" cuando el precio es 0
+public/profDashboard.html                  # modal y popup de requisitos para crear aviso; sidebar de pago oculto por defecto
 public/js/sessionIdle.js                   # cierre por inactividad: 5 min para no-admins
 
 # --- visor de logs del servidor (admin) ---
@@ -90,7 +95,8 @@ scripts/provincias_y_departamentos_argentina.csv  # fuente oficial (BOM UTF-8), 
 # --- tests (no se ejecutan en prod, pero viajan para poder correrlos ahi) ---
 scripts/test-otra-brand.js                 # 23 checks del formateo y del round-trip de "otra"
 scripts/test-publish-requirements.js       # 19 checks de los requisitos de publicacion y del CPA
-scripts/test-seo-service-pages.js           # 26 checks de las landings /servicios/, SEO local y sitemap
+scripts/test-seo-service-pages.js           # 27 checks de las landings /servicios/, SEO local y sitemap
+scripts/test-billing-free-mode.js           # 9 checks: gratuito por defecto, cero no revive, motor se conserva
 
 # --- fotos de profesionales de test (base64 EN LA DB, no archivos) ---
 # build corre LOCAL (necesita las imagenes de public/images) y apply se corre en
