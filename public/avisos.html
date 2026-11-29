@@ -164,10 +164,10 @@
         <div class="card" style="width:100%; margin-top: 14px;">
           <h2 class="sub-title" data-i18n="filters">Filtros</h2>
           <div class="env-chips" id="envChips">
-            <button class="env-chip is-active" data-env="hogar">🏠 Hogar <span class="env-price">$5.000</span></button>
-            <button class="env-chip" data-env="oficina">🏢 Oficina <span class="env-price">$10.000</span></button>
-            <button class="env-chip" data-env="pime">🏬 Pyme <span class="env-price">$10.000</span></button>
-            <button class="env-chip" data-env="industria">🏭 Industria <span class="env-price">$20.000</span></button>
+            <button class="env-chip is-active" data-env="hogar">🏠 Hogar <span class="env-price" data-billing-only>$5.000</span></button>
+            <button class="env-chip" data-env="oficina">🏢 Oficina <span class="env-price" data-billing-only>$10.000</span></button>
+            <button class="env-chip" data-env="pime">🏬 Pyme <span class="env-price" data-billing-only>$10.000</span></button>
+            <button class="env-chip" data-env="industria">🏭 Industria <span class="env-price" data-billing-only>$20.000</span></button>
           </div>
           <hr class="gold-rule">
           <div class="filter-group">
@@ -232,8 +232,10 @@
 
   <script type="module">
     import { applyStaticTranslations, currentLang } from '/js/i18n.js';
+    import { applyBillingVisibility } from '/js/billingConfig.js';
     document.documentElement.lang = currentLang === 'es' ? 'es' : 'en';
     applyStaticTranslations();
+    applyBillingVisibility();
   </script>
   <script>
   (() => {

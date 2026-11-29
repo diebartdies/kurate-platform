@@ -13,7 +13,7 @@ import {
 } from './phoneCountryCodes.js';
 import { beginModalSession, endModalSession, navigateWithReturn } from './navReturn.js';
 import { saveLaunchCurtainEnabled, saveLaunchCurtainOpeningAt, loadLaunchCurtainAdminState } from './launchCurtain.js';
-import { loadBillingConfig, loadAdminBillingConfig, saveBillingEnabled } from './billingConfig.js';
+import { loadBillingConfig, loadAdminBillingConfig, saveBillingEnabled, setBillingVisibility } from './billingConfig.js';
 
 const ADMIN_CATEGORY_ORDER = ['verificados', 'Premium', 'Gold', 'Silver', 'Standard', 'Uncategorized'];
 
@@ -5751,6 +5751,8 @@ async function initLaunchCurtainQuickToggle() {
 
 function syncBillingToggles(enabled) {
     const on = Boolean(enabled);
+    // El switch es la única excepción visible: permite reactivar sin redeploy.
+    setBillingVisibility(on);
     ['adminBillingQuickToggle', 'billingConfigToggle'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) el.checked = on;

@@ -145,6 +145,9 @@ export function mountProfessionalPaymentOverlays() {
 
     const sidebar = document.getElementById('profPaymentSidebar');
     const paymentSection = document.getElementById('paymentSection');
+    // En modo gratuito ni siquiera se muestra durante el render: hideProfessionalPaymentUI()
+    // se encarga después de leer billingEnabled del server.
+    if (document.documentElement.dataset.billingEnabled === 'false') return;
     if (sidebar) sidebar.classList.remove('hidden');
     if (paymentSection) paymentSection.classList.remove('hidden');
 }
@@ -1668,7 +1671,7 @@ export async function loadProfDashboard() {
                         <div style="flex: 1; min-width: 150px;"><label for="upAlias">Alias</label><input type="text" id="upAlias" value="${prof.alias || ''}" style="width: 100%; padding: 8px; background: #222; color: white; border: 1px solid #444; border-radius: 4px;"></div>
                     </div>
                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                        <div style="flex: 1; min-width: 100%;">
+                        <div style="flex: 1; min-width: 100%;" data-billing-only>
                             <label style="color: var(--primary-gold); font-weight: bold; margin-bottom: 5px; display: block;">${t('Category and Pricing Table')}</label>
                             <table id="profCategoryTable" style="width:100%;border-collapse:collapse;font-size:0.85rem;margin:10px 0 16px;">
                                 <thead>

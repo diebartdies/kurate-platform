@@ -61,7 +61,7 @@
         const days = daysUntil(a.endDate);
         const daysText = days > 0 ? `${days} días restantes` : 'Expirado';
         const showPayBtn = billingEnabled && a.status === 'pending_payment' && !a.paymentReceiptUrl;
-        const showPayAgainBtn = a.status === 'expired' && !a.paymentReceiptUrl;
+        const showPayAgainBtn = billingEnabled && a.status === 'expired' && !a.paymentReceiptUrl;
         const lineLabel = a.serviceLineName || a.serviceLine || '';
 
         return `
@@ -74,12 +74,12 @@
               </div>
               <div style="font-size: 0.8rem; color: #aaa;">
                 ${formatDate(a.startDate)} — ${formatDate(a.endDate)} &nbsp;|&nbsp; ${daysText}
-                ${a.price ? ` &nbsp;|&nbsp; $${a.price.toLocaleString('es-AR')}` : ' &nbsp;|&nbsp; Gratis'}
+                ${billingEnabled ? (a.price ? ` &nbsp;|&nbsp; $${a.price.toLocaleString('es-AR')}` : ' &nbsp;|&nbsp; Gratis') : ''}
               </div>
             </div>
             <div style="display: flex; gap: 6px; flex-shrink: 0;">
               ${showPayBtn || showPayAgainBtn ? `<button class="aviso-pay-btn" data-id="${a._id}" data-price="${a.price || 0}" data-label="${ENV_LABELS[a.environment] || a.environment}${lineLabel ? ` — ${lineLabel}` : ''}" style="padding: 6px 12px; background: var(--primary-gold); color: #0f0f1a; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 0.8rem;">Subir pago</button>` : ''}
-              ${a.paymentReceiptUrl && a.status === 'pending_payment' ? `<span style="font-size: 0.8rem; color: #22c55e;">✓ Pago subido</span>` : ''}
+              ${billingEnabled && a.paymentReceiptUrl && a.status === 'pending_payment' ? `<span style="font-size: 0.8rem; color: #22c55e;">✓ Pago subido</span>` : ''}
               ${a.status !== 'expired' && a.status !== 'cancelled' ? `<button class="aviso-cancel-btn" data-id="${a._id}" style="padding: 6px 12px; background: transparent; border: 1px solid #ef4444; color: #ef4444; border-radius: 4px; font-size: 0.8rem; cursor: pointer;">Cancelar</button>` : ''}
             </div>
           </div>`;
@@ -132,9 +132,9 @@
       ${a.serviceLineName ? `<p><strong>Línea de servicio:</strong> ${a.serviceLineName}</p>` : ''}
       <p><strong>Estado:</strong> <span style="color: ${STATUS_COLORS[a.status]}">${STATUS_LABELS[a.status]}</span></p>
       <p><strong>Vigencia:</strong> ${formatDate(a.startDate)} — ${formatDate(a.endDate)}</p>
-      <p><strong>Monto:</strong> $${(a.price || 0).toLocaleString('es-AR')}</p>
+      ${billingEnabled ? `<p><strong>Monto:</strong> $${(a.price || 0).toLocaleString('es-AR')}</p>` : ''}
       ${a.text ? `<p><strong>Descripción:</strong> ${a.text}</p>` : ''}
-      ${a.paymentReceiptUrl ? `<p><strong>Comprobante:</strong> <a href="${a.paymentReceiptUrl}" target="_blank" style="color: var(--primary-gold);">Ver comprobante</a></p>` : ''}
+      ${billingEnabled && a.paymentReceiptUrl ? `<p><strong>Comprobante:</strong> <a href="${a.paymentReceiptUrl}" target="_blank" style="color: var(--primary-gold);">Ver comprobante</a></p>` : ''}
       ${a.rejectionReason ? `<p style="color: #ef4444;"><strong>Motivo rechazo:</strong> ${a.rejectionReason}</p>` : ''}
     `;
     const overlay = $('#avisoDetailOverlay');
@@ -177,7 +177,7 @@
           const envLabels = { hogar: '🏠 Hogar', oficina: '🏢 Oficina', pime: '🏭 Pyme', industria: '🏭 Industria', educacion: '📚 Educación' };
           const envPrices = { hogar: 5000, oficina: 10000, pime: 10000, industria: 20000, educacion: 5000 };
           envSelect.innerHTML = '<option value="">Seleccionar entorno...</option>' +
-            [...envSet].map(e => `<option value="${e}">${envLabels[e] || e} — ${billingEnabled ? `$${(envPrices[e] || 0).toLocaleString('es-AR')}/mes` : 'Gratis'}</option>`).join('');
+            [...envSet].map(e => `<option value="${e}">${envLabels[e] || e}${billingEnabled ? ` — $${(envPrices[e] || 0).toLocaleString('es-AR')}/mes` : ''}</option>`).join('');
         } else {
           envSelect.innerHTML = '<option value="">No tenés entornos con marcas y acciones cargadas</option>';
           const el = envSelect.lastElementChild;
@@ -347,6 +347,7 @@ form.addEventListener('submit', async (e) => {
   }
 
   function openPagoModal(avisoId, meta) {
+    if (!billingEnabled) return;
     const overlay = $('#pagoAvisoOverlay');
     const idField = $('#pagoAvisoId');
     if (!overlay || !idField) return;

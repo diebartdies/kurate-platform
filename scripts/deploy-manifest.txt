@@ -286,3 +286,16 @@ utils/cityCoordinates.js                   # barrio Congreso como referencia par
 
 # --- movilidad propia del profesional (suma un plus chico al % de coincidencia) ---
 public/js/discovery.js                     # ficha del profesional: muestra Auto/Moto/Utilitario propio y explica el plus
+
+# --- ocultar precios y medios de pago cuando los cobros estan apagados ---
+public/js/billingConfig.js                 # flag global data-billing-enabled + CSS [data-billing-only]; fail-closed y sin recargar al switch
+public/js/app.js                           # entry point comun: aplica el flag global de cobros
+public/js/i18nBootstrap.js                 # paginas sin app.js: aplica el flag global de cobros una sola vez
+public/js/admin.js                         # el switch admin actualiza el flag en caliente (unica excepcion visible)
+public/js/professional.js                  # sidebar/cobro/modales/tabla de precios con data-billing-only; sin flicker al renderizar
+public/js/avisos.js                        # sin Subir pago, precio, comprobante ni modal con cobros apagados
+public/profDashboard.html                  # etiqueta datos de cobro, rate alert, sidebar y modales de pago
+public/hogar.html                          # oculta boton y wizard "Como pagar" + guard de openPaymentWizard
+public/hogar-detail.html                   # oculta boton y wizard "Como pagar" + guard de openPaymentWizard
+public/avisos.html                         # oculta los precios de los chips e importa el flag global
+scripts/test-billing-visibility.mjs        # 25 checks: flag fail-closed, CSS inyectado, entry points y huecos dinamicos
