@@ -184,7 +184,7 @@
     .empty h3 { color: var(--gold-light); font-weight: 600; }
     .empty p { color: #aaa; }
 
-    #hogarFilterDrawer { position: fixed; top: 0; left: -100%; width: clamp(280px, 30vw, 420px); max-width: 88vw; height: 100vh; background: rgba(15,15,26,0.98); backdrop-filter: blur(15px); border-right: 1px solid var(--primary-gold); z-index: 10000; transition: left 0.3s cubic-bezier(0.4,0,0.2,1); overflow-y: auto; padding: clamp(14px, 1.4vw, 22px); padding-top: 70px; }
+    #hogarFilterDrawer { position: fixed; top: 0; left: -100%; width: clamp(280px, 30vw, 420px); max-width: 88vw; height: 100vh; height: 100dvh; max-height: 100dvh; background: rgba(15,15,26,0.98); backdrop-filter: blur(15px); border-right: 1px solid var(--primary-gold); z-index: 10000; transition: left 0.3s cubic-bezier(0.4,0,0.2,1); overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: clamp(14px, 1.4vw, 22px); padding-top: 70px; padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
     #hogarFilterDrawer h3 { color: var(--gold-light); margin: 0 0 14px; font-size: clamp(1.05rem, 1.2vw, 1.3rem); font-weight: 600; }
     .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 9999; display: none; opacity: 0; transition: opacity 0.3s ease; }
     .burger { background: transparent; border: 1px solid var(--primary-gold); color: var(--primary-gold); border-radius: 6px; font-size: clamp(1rem, 1.2vw, 1.25rem); cursor: pointer; margin-right: 12px; padding: clamp(3px, 0.4vw, 6px) clamp(8px, 0.9vw, 12px); }
@@ -288,10 +288,10 @@
         <div class="filter-group"><label for="fService" data-i18n="Servicio / Equipo">Servicio / Equipo</label><select id="fService"><option value="">Todos</option></select><input type="text" id="fServiceCustom" placeholder="Escribí el servicio" style="display:none;margin-top:6px;"></div>
         <div class="filter-group"><label for="fProfession" data-i18n="Profesión">Profesión</label><select id="fProfession"><option value="" data-i18n="Todas">Todas</option></select><label for="fMatriculado" style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:0.8rem;cursor:pointer;"><input type="checkbox" id="fMatriculado" style="width:14px;height:14px;"><span data-i18n="Solo matriculados">Solo matriculados</span></label></div>
         <div class="filter-group"><label for="fBrand" data-i18n="Marca">Marca</label><select id="fBrand"><option value="">Todas</option></select><input type="text" id="fBrandCustom" placeholder="Escribí la marca" style="display:none;margin-top:6px;"></div>
-        <div style="display:flex; gap:10px; margin-top:14px;">
-          <button id="btnNearMe" class="sa-btn sa-btn--ghost" style="flex:1;" data-i18n="Cerca de mí">📍 Cerca de mí</button>
-          <button id="btnApply" class="sa-btn" style="flex:1;" data-i18n="Aplicar">Aplicar</button>
-          <button id="btnClear" class="sa-btn sa-btn--ghost" style="flex:1;" data-i18n="Limpiar">Limpiar</button>
+        <div class="filter-actions" style="display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; padding-bottom:8px;">
+          <button id="btnNearMe" class="sa-btn sa-btn--ghost" style="flex:1 1 110px; min-height:44px;" data-i18n="Cerca de m?">?? Cerca de m?</button>
+          <button id="btnApply" class="sa-btn" style="flex:1 1 110px; min-height:44px;" data-i18n="Aplicar">Aplicar</button>
+          <button id="btnClear" class="sa-btn sa-btn--ghost" style="flex:1 1 110px; min-height:44px;" data-i18n="Limpiar">Limpiar</button>
         </div>
       </div>
     </div>
